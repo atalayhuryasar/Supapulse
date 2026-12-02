@@ -25,8 +25,18 @@ export async function createProject(formData: FormData) {
     return { error: 'Lütfen tüm alanları doldurun' }
   }
 
-  if (!supabase_url.startsWith('http://') && !supabase_url.startsWith('https://')) {
+  if (!/^[a-zA-Z][a-zA-Z\d+\-.]*:/.test(supabase_url)) {
     supabase_url = `https://${supabase_url}`
+  }
+
+  try {
+    const validatedUrl = await assertPublicHttpsUrl(supabase_url, 'Supabase URL')
+    supabase_url = validatedUrl.toString().replace(/\/+$/, '')
+    if (webhook_url) {
+      await assertPublicHttpsUrl(webhook_url, 'Webhook URL')
+    }
+  } catch (err: unknown) {
+    return { error: (err as Error).message }
   }
 
   const payload: Record<string, unknown> = {
@@ -83,8 +93,18 @@ export async function updateProject(formData: FormData) {
     return { error: 'Lütfen tüm gerekli alanları doldurun' }
   }
 
-  if (!supabase_url.startsWith('http://') && !supabase_url.startsWith('https://')) {
+  if (!/^[a-zA-Z][a-zA-Z\d+\-.]*:/.test(supabase_url)) {
     supabase_url = `https://${supabase_url}`
+  }
+
+  try {
+    const validatedUrl = await assertPublicHttpsUrl(supabase_url, 'Supabase URL')
+    supabase_url = validatedUrl.toString().replace(/\/+$/, '')
+    if (webhook_url) {
+      await assertPublicHttpsUrl(webhook_url, 'Webhook URL')
+    }
+  } catch (err: unknown) {
+    return { error: (err as Error).message }
   }
 
   const updateData: Record<string, unknown> = {
@@ -195,7 +215,7 @@ export async function testWebhookAction(webhookUrl: string, projectName: string)
 
   try {
     // Server action herkese açık bir HTTP uç noktasıdır: keyfi URL'ye istek atmayı engelle.
-    await assertPublicHttpsUrl(webhookUrl)
+    await assertPublicHttpsUrl(webhookUrl, 'Webhook URL')
   } catch (err: unknown) {
     return { success: false, error: (err as Error).message }
   }

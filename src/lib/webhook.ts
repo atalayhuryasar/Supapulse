@@ -85,20 +85,25 @@ export async function sendFailureAlert({
 
   try {
     // SSRF koruması: yalnızca herkese açık https adreslerine istek atılır.
-    await assertPublicHttpsUrl(cleanUrl)
+    await assertPublicHttpsUrl(cleanUrl, 'Webhook URL')
 
     const controller = new AbortController()
     const timeoutId = setTimeout(() => controller.abort(), 6000)
 
-    const res = await fetch(cleanUrl, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify(payload),
-      signal: controller.signal,
-    })
-    clearTimeout(timeoutId)
+    let res: Response
+    try {
+      res = await fetch(cleanUrl, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(payload),
+        signal: controller.signal,
+        redirect: 'error',
+      })
+    } finally {
+      clearTimeout(timeoutId)
+    }
 
     if (!res.ok) {
       return { success: false, error: `Webhook responded with HTTP ${res.status}` }
@@ -159,20 +164,25 @@ export async function sendTestWebhook(
 
   try {
     // SSRF koruması: yalnızca herkese açık https adreslerine istek atılır.
-    await assertPublicHttpsUrl(cleanUrl)
+    await assertPublicHttpsUrl(cleanUrl, 'Webhook URL')
 
     const controller = new AbortController()
     const timeoutId = setTimeout(() => controller.abort(), 6000)
 
-    const res = await fetch(cleanUrl, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify(payload),
-      signal: controller.signal,
-    })
-    clearTimeout(timeoutId)
+    let res: Response
+    try {
+      res = await fetch(cleanUrl, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(payload),
+        signal: controller.signal,
+        redirect: 'error',
+      })
+    } finally {
+      clearTimeout(timeoutId)
+    }
 
     if (!res.ok) {
       return { success: false, error: `Webhook responded with HTTP ${res.status}` }

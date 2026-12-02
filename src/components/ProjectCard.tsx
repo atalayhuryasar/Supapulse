@@ -21,6 +21,7 @@ import { toggleProjectActive, deleteProject } from '@/app/actions/project-action
 import { useLanguage } from '@/components/LanguageContext'
 import { EditProjectModal } from '@/components/EditProjectModal'
 import { PingLogsModal } from '@/components/PingLogsModal'
+import { getDisplayHostname, getSafeExternalUrl } from '@/lib/url'
 
 export function ProjectCard({ project }: { project: Project }) {
   const { t, lang } = useLanguage()
@@ -102,6 +103,9 @@ export function ProjectCard({ project }: { project: Project }) {
     setTimeout(() => setCopiedBadge(false), 2000)
   }
 
+  const safeUrl = getSafeExternalUrl(currentProject.supabase_url)
+  const displayHostname = getDisplayHostname(currentProject.supabase_url)
+
   return (
     <>
       <div className="p-6 rounded-2xl bg-[#161b22] border border-[#30363d] hover:border-[#3ecf8e]/50 transition-all flex flex-col justify-between group shadow-lg hover:shadow-xl hover:shadow-[#3ecf8e]/5 gap-5">
@@ -128,15 +132,21 @@ export function ProjectCard({ project }: { project: Project }) {
               </h3>
 
               <div className="flex items-center gap-2 flex-wrap mt-1.5">
-                <a
-                  href={currentProject.supabase_url}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="text-xs text-neutral-400 hover:text-[#3ecf8e] inline-flex items-center gap-1 max-w-full group/link transition-colors"
-                >
-                  <span className="truncate">{new URL(currentProject.supabase_url).hostname}</span>
-                  <ExternalLink className="w-3 h-3 shrink-0 opacity-70 group-hover/link:opacity-100" />
-                </a>
+                {safeUrl ? (
+                  <a
+                    href={safeUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="text-xs text-neutral-400 hover:text-[#3ecf8e] inline-flex items-center gap-1 max-w-full group/link transition-colors"
+                  >
+                    <span className="truncate">{displayHostname}</span>
+                    <ExternalLink className="w-3 h-3 shrink-0 opacity-70 group-hover/link:opacity-100" />
+                  </a>
+                ) : (
+                  <span className="text-xs text-neutral-400 truncate max-w-full">
+                    {displayHostname}
+                  </span>
+                )}
 
                 {currentProject.target_table && (
                   <span className="text-[10px] px-2 py-0.5 rounded-md bg-[#21262d] border border-[#30363d] text-neutral-300 font-mono">
@@ -245,7 +255,10 @@ export function ProjectCard({ project }: { project: Project }) {
                 ? Math.round(validLatencies.reduce((a, b) => a + b, 0) / validLatencies.length)
                 : null
 
-            return (
+            const safeUrl = getSafeExternalUrl(currentProject.supabase_url)
+  const displayHostname = getDisplayHostname(currentProject.supabase_url)
+
+  return (
               <div
                 onClick={() => setIsLogsOpen(true)}
                 title={t.card.logsTooltip}
@@ -266,7 +279,10 @@ export function ProjectCard({ project }: { project: Project }) {
                 <div className="flex items-center gap-2 h-6">
                   {logs.map((log, idx) => {
                     const isSuccess = log.status === 'success'
-                    return (
+                    const safeUrl = getSafeExternalUrl(currentProject.supabase_url)
+  const displayHostname = getDisplayHostname(currentProject.supabase_url)
+
+  return (
                       <div
                         key={log.id || idx}
                         title={`${new Date(log.created_at).toLocaleTimeString(lang === 'tr' ? 'tr-TR' : 'en-US')}: ${

@@ -1,3 +1,5 @@
+import { assertPublicHttpsUrl } from '@/lib/security'
+
 export interface PingResult {
   success: boolean
   statusCode: number
@@ -62,12 +64,24 @@ export async function pingSupabaseProject(
 ): Promise<PingResult> {
   // Normalize URL
   let cleanUrl = supabaseUrl.trim().replace(/\/+$/, '')
-  if (!cleanUrl.startsWith('http://') && !cleanUrl.startsWith('https://')) {
+  if (!/^[a-zA-Z][a-zA-Z\d+\-.]*:/.test(cleanUrl)) {
     cleanUrl = `https://${cleanUrl}`
   }
 
   const cleanKey = anonKey.trim()
   const startTime = Date.now()
+
+  try {
+    const validatedUrl = await assertPublicHttpsUrl(cleanUrl, 'Supabase URL')
+    cleanUrl = validatedUrl.toString().replace(/\/+$/, '')
+  } catch (err: unknown) {
+    return {
+      success: false,
+      statusCode: 0,
+      responseTimeMs: Date.now() - startTime,
+      message: err instanceof Error ? err.message : 'Blocked target URL',
+    }
+  }
 
   const defaultHeaders: Record<string, string> = {
     apikey: cleanKey,
@@ -90,6 +104,7 @@ export async function pingSupabaseProject(
       },
       signal: controller.signal,
       cache: 'no-store',
+      redirect: 'error',
     })
     clearTimeout(timeoutId)
 
@@ -141,6 +156,7 @@ export async function pingSupabaseProject(
         headers: defaultHeaders,
         signal: controller.signal,
         cache: 'no-store',
+        redirect: 'error',
       })
       if (res.status === 200) {
         return { table, status: res.status }
@@ -212,6 +228,7 @@ export async function pingSupabaseProject(
         ...ep.options,
         signal: controller.signal,
         cache: 'no-store',
+        redirect: 'error',
       })
       clearTimeout(timeoutId)
 

@@ -3,6 +3,7 @@
 import { useEffect } from 'react'
 import { Project, PingLog } from '@/types/project'
 import { useLanguage } from '@/components/LanguageContext'
+import { getDisplayHostname } from '@/lib/url'
 import {
   X,
   Activity,
@@ -71,7 +72,7 @@ export function PingLogsModal({ project, isOpen, onClose }: PingLogsModalProps) 
                 {t.logsModal.title}
               </h2>
               <p className="text-xs text-neutral-400 font-mono truncate max-w-md">
-                {project.name} • {new URL(project.supabase_url).hostname}
+                {project.name} • {getDisplayHostname(project.supabase_url)}
               </p>
             </div>
           </div>
