@@ -5,6 +5,8 @@
   
   **Keep your free-tier Supabase projects awake, active, and unpaused — forever.**
   
+  [![CI](https://github.com/atalayhuryasar/Supapulse/actions/workflows/ci.yml/badge.svg)](https://github.com/atalayhuryasar/Supapulse/actions/workflows/ci.yml)
+  [![Release](https://img.shields.io/github/v/release/atalayhuryasar/Supapulse?color=3ecf8e)](https://github.com/atalayhuryasar/Supapulse/releases)
   [![License: MIT](https://img.shields.io/badge/License-MIT-emerald.svg)](https://opensource.org/licenses/MIT)
   [![Next.js](https://img.shields.io/badge/Next.js-16-black?logo=next.js)](https://nextjs.org/)
   [![Supabase](https://img.shields.io/badge/Supabase-Database-3ecf8e?logo=supabase)](https://supabase.com)
@@ -36,8 +38,8 @@ Setting up custom GitHub Actions workflows or external cron jobs for every proje
 
 - 🔄 **Multi-Layered Database Activity:** Executes genuine PostgREST read queries and gateway heartbeats to guarantee the Postgres pooler and Supabase API gateway reset their inactivity timer.
 - 🎯 **Optional Custom Target Table:** Specify an exact table (e.g., `todos`, `profiles`, `products`) or let Supapulse automatically probe common schema tables.
-- 🔔 **Failure Alert Webhooks:** Instant Discord, Slack, and custom webhook notifications if any heartbeat pulse fails.
-- 🛡️ **Dynamic Status Badges:** Embed Shields.io-compatible live SVG badges in your GitHub repository READMEs.
+- 🔔 **Failure & Recovery Alert Webhooks:** Instant Discord, Slack, and custom webhook notifications when a heartbeat pulse fails—and automatic recovery alerts when the project comes back online.
+- 🛡️ **Dynamic Status Badges:** Embed Shields.io-compatible live SVG badges with customizable labels (`?label=...`) in your GitHub repository READMEs.
 - 📜 **Detailed Pulse Logs & Metrics:** Complete health inspection drawer with success rates, historical response latencies, and error codes.
 - 🔒 **Zero Privileged Keys:** Only your **Anon Public Key** is ever needed. Your master `service_role` secret key is **never** requested.
 - 🚀 **One-Click Deploy:** 100% serverless, zero cost on Vercel + Supabase Free Tier.

@@ -1,5 +1,10 @@
 # Supapulse — Supabase Keep-Alive Tool ⚡
 
+[![CI](https://github.com/atalayhuryasar/Supapulse/actions/workflows/ci.yml/badge.svg)](https://github.com/atalayhuryasar/Supapulse/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/atalayhuryasar/Supapulse?color=3ecf8e)](https://github.com/atalayhuryasar/Supapulse/releases)
+[![License: MIT](https://img.shields.io/badge/License-MIT-emerald.svg)](https://opensource.org/licenses/MIT)
+[![Next.js](https://img.shields.io/badge/Next.js-16-black?logo=next.js)](https://nextjs.org/)
+
 Supapulse, Supabase ücretsiz katman projelerinizin **7 günlük inaktivite nedeniyle duraklatılmasını (pause)** otomatik olarak engelleyen açık kaynaklı bir SaaS & Keep-Alive aracıdır.
 
 ---
@@ -11,6 +16,8 @@ Supapulse, Supabase ücretsiz katman projelerinizin **7 günlük inaktivite nede
 - **İsteğe Bağlı Özel Hedef Tablo (Target Table):** Projenizdeki özel bir tabloyu (`todos`, `products`, `profiles` vb.) belirtebilir veya Supapulse'ın popüler tabloları otomatik keşfetmesini sağlayabilirsiniz.
 - **Çok Katmanlı Güvenlik Ağı (Fallback):** Hedef tablo bulunamasa bile REST Gateway (`OPTIONS /rest/v1/`), GraphQL (`POST /graphql/v1`) ve Auth motoru üzerinden API ağ geçidine resmi trafik kaydettirir.
 - **Tek Tıkla Manuel Test ("Ping Now"):** Projenizin anlık durumunu, yanıt süresini ve HTTP kodunu panelden test edebilme.
+- **Hata & Kurtarma (Recovery) Webhook Bildirimleri:** Ping başarısız olduğunda Discord, Slack veya özel webhook adresinize anlık uyarı, proje tekrar ayağa kalktığında ise otomatik kurtarma bildirimi gönderir.
+- **Özelleştirilebilir Dinamik SVG Durum Rozetleri:** Reponuzun README dosyasına canlı durum rozeti ekleyin ve `?label=...` ile özel etiket belirleyin.
 - **Şeffaf ve Güvenli:** Sadece projenizin **Anon Public Key** bilgisi saklanır. Gizli `service_role` anahtarınız asla istenmez veya saklanmaz.
 - **Supabase Auth:** GitHub OAuth ve E-posta (Magic Link) ile hızlı giriş.
 - **Vercel Cron:** Ek sunucu maliyeti olmadan sıfır maliyetli altyapı (`vercel.json`).

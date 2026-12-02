@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
 import { pingSupabaseProject } from '@/lib/pinger'
-import { sendFailureAlert } from '@/lib/webhook'
+import { sendFailureAlert, sendRecoveryAlert } from '@/lib/webhook'
 
 // Ping (en kötü ~41s) + await edilen uyarı (6s) varsayılan süreyi aşabilir.
 export const maxDuration = 60
@@ -41,6 +41,8 @@ export async function POST(
     project.target_table
   )
 
+  const wasFailing = project.last_ping_status === 'failed'
+
   // Update project in DB
   const { error: updateErr } = await supabase
     .from('projects')
@@ -65,7 +67,7 @@ export async function POST(
     message: pingResult.message,
   })
 
-  // Dispatch failure alert webhook if configured
+  // Dispatch failure or recovery alert webhook if configured
   if (!pingResult.success && project.webhook_url) {
     // await: yanıt döndükten sonra serverless fonksiyonu donduğu için
     // fire-and-forget çağrı kaybolabiliyor. sendFailureAlert'in kendi 6s timeout'u var.
@@ -79,6 +81,19 @@ export async function POST(
       })
     } catch (err) {
       console.error('Error dispatching webhook alert:', err)
+    }
+  } else if (pingResult.success && wasFailing && project.webhook_url) {
+    try {
+      await sendRecoveryAlert({
+        webhookUrl: project.webhook_url,
+        projectName: project.name,
+        projectUrl: project.supabase_url,
+        statusCode: pingResult.statusCode,
+        responseTimeMs: pingResult.responseTimeMs,
+        message: pingResult.message,
+      })
+    } catch (err) {
+      console.error('Error dispatching recovery webhook alert:', err)
     }
   }
 

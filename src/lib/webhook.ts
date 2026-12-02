@@ -1,5 +1,8 @@
 import { assertPublicHttpsUrl } from '@/lib/security'
 
+const DISCORD_AVATAR_URL =
+  'https://raw.githubusercontent.com/atalayhuryasar/Supapulse/main/public/logo.png'
+
 export interface AlertPayload {
   webhookUrl: string
   projectName: string
@@ -7,6 +10,54 @@ export interface AlertPayload {
   statusCode?: number | null
   message?: string | null
   timestamp?: string
+}
+
+export interface RecoveryPayload {
+  webhookUrl: string
+  projectName: string
+  projectUrl?: string
+  statusCode?: number | null
+  responseTimeMs?: number | null
+  message?: string | null
+  timestamp?: string
+}
+
+async function postWebhookPayload(
+  cleanUrl: string,
+  payload: Record<string, unknown>,
+  fallbackError: string
+): Promise<{ success: boolean; error?: string }> {
+  try {
+    // SSRF koruması: yalnızca herkese açık https adreslerine istek atılır.
+    await assertPublicHttpsUrl(cleanUrl, 'Webhook URL')
+
+    const controller = new AbortController()
+    const timeoutId = setTimeout(() => controller.abort(), 6000)
+
+    let res: Response
+    try {
+      res = await fetch(cleanUrl, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(payload),
+        signal: controller.signal,
+        redirect: 'error',
+      })
+    } finally {
+      clearTimeout(timeoutId)
+    }
+
+    if (!res.ok) {
+      return { success: false, error: `Webhook responded with HTTP ${res.status}` }
+    }
+
+    return { success: true }
+  } catch (err: unknown) {
+    const error = err as Error
+    return { success: false, error: error.message || fallbackError }
+  }
 }
 
 /**
@@ -33,7 +84,7 @@ export async function sendFailureAlert({
   if (isDiscord) {
     payload = {
       username: 'Supapulse Pulse Alert',
-      avatar_url: 'https://raw.githubusercontent.com/atalayhuryasar/Supapulse/main/public/logo.png',
+      avatar_url: DISCORD_AVATAR_URL,
       embeds: [
         {
           title: '🚨 Supapulse Alert: Pulse Failed',
@@ -68,7 +119,6 @@ export async function sendFailureAlert({
       text: `🚨 *Supapulse Alert:* Heartbeat failed for *${projectName}* (Code: ${statusCode || 'Timeout'}) — _${message || 'Could not connect'}_`,
     }
   } else {
-    // Generic webhook payload
     payload = {
       event: 'ping_failed',
       project: {
@@ -83,37 +133,91 @@ export async function sendFailureAlert({
     }
   }
 
-  try {
-    // SSRF koruması: yalnızca herkese açık https adreslerine istek atılır.
-    await assertPublicHttpsUrl(cleanUrl, 'Webhook URL')
+  return await postWebhookPayload(cleanUrl, payload, 'Webhook request failed')
+}
 
-    const controller = new AbortController()
-    const timeoutId = setTimeout(() => controller.abort(), 6000)
-
-    let res: Response
-    try {
-      res = await fetch(cleanUrl, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify(payload),
-        signal: controller.signal,
-        redirect: 'error',
-      })
-    } finally {
-      clearTimeout(timeoutId)
-    }
-
-    if (!res.ok) {
-      return { success: false, error: `Webhook responded with HTTP ${res.status}` }
-    }
-
-    return { success: true }
-  } catch (err: unknown) {
-    const error = err as Error
-    return { success: false, error: error.message || 'Webhook request failed' }
+/**
+ * Sends a recovery notification when a previously failing project succeeds again.
+ */
+export async function sendRecoveryAlert({
+  webhookUrl,
+  projectName,
+  projectUrl,
+  statusCode,
+  responseTimeMs,
+  message,
+  timestamp = new Date().toISOString(),
+}: RecoveryPayload): Promise<{ success: boolean; error?: string }> {
+  if (!webhookUrl || !webhookUrl.trim()) {
+    return { success: false, error: 'Webhook URL is missing' }
   }
+
+  const cleanUrl = webhookUrl.trim()
+  const isDiscord = cleanUrl.includes('discord.com/api/webhooks')
+  const isSlack = cleanUrl.includes('hooks.slack.com')
+
+  let payload: Record<string, unknown>
+
+  if (isDiscord) {
+    payload = {
+      username: 'Supapulse Monitor',
+      avatar_url: DISCORD_AVATAR_URL,
+      embeds: [
+        {
+          title: '✅ Supapulse Recovered: Project Back Online',
+          description: `Database heartbeat recovered for project **${projectName}**.`,
+          color: 4116366, // Supabase emerald #3ECF8E
+          fields: [
+            {
+              name: 'Status Code',
+              value: statusCode ? `${statusCode}` : '200 OK',
+              inline: true,
+            },
+            {
+              name: 'Response Time',
+              value: typeof responseTimeMs === 'number' ? `${responseTimeMs}ms` : 'N/A',
+              inline: true,
+            },
+            {
+              name: 'Project URL',
+              value: projectUrl ? projectUrl : 'N/A',
+              inline: false,
+            },
+            {
+              name: 'Details',
+              value: message || 'Heartbeat pulse succeeded.',
+              inline: false,
+            },
+          ],
+          footer: {
+            text: 'Supapulse Keep-Alive Engine',
+          },
+          timestamp,
+        },
+      ],
+    }
+  } else if (isSlack) {
+    const latency = typeof responseTimeMs === 'number' ? `, ${responseTimeMs}ms` : ''
+    payload = {
+      text: `✅ *Supapulse Recovered:* Project *${projectName}* is back online (HTTP ${statusCode || 200}${latency}) — _${message || 'Heartbeat succeeded'}_`,
+    }
+  } else {
+    payload = {
+      event: 'ping_recovered',
+      project: {
+        name: projectName,
+        url: projectUrl,
+      },
+      recovery: {
+        statusCode: statusCode || 200,
+        responseTimeMs: responseTimeMs ?? null,
+        message: message || 'Heartbeat pulse succeeded',
+      },
+      timestamp,
+    }
+  }
+
+  return await postWebhookPayload(cleanUrl, payload, 'Recovery webhook request failed')
 }
 
 /**
@@ -136,11 +240,11 @@ export async function sendTestWebhook(
   if (isDiscord) {
     payload = {
       username: 'Supapulse Monitor',
-      avatar_url: 'https://raw.githubusercontent.com/atalayhuryasar/Supapulse/main/public/logo.png',
+      avatar_url: DISCORD_AVATAR_URL,
       embeds: [
         {
           title: '✅ Supapulse Webhook Connected!',
-          description: `Test alert successfully received for project **${projectName}**. You will receive instant notifications here if any heartbeat pulse fails.`,
+          description: `Test alert successfully received for project **${projectName}**. You will receive instant notifications here if any heartbeat pulse fails or recovers.`,
           color: 4116366, // Supabase emerald #3ECF8E
           footer: {
             text: 'Supapulse Keep-Alive Engine',
@@ -162,35 +266,5 @@ export async function sendTestWebhook(
     }
   }
 
-  try {
-    // SSRF koruması: yalnızca herkese açık https adreslerine istek atılır.
-    await assertPublicHttpsUrl(cleanUrl, 'Webhook URL')
-
-    const controller = new AbortController()
-    const timeoutId = setTimeout(() => controller.abort(), 6000)
-
-    let res: Response
-    try {
-      res = await fetch(cleanUrl, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify(payload),
-        signal: controller.signal,
-        redirect: 'error',
-      })
-    } finally {
-      clearTimeout(timeoutId)
-    }
-
-    if (!res.ok) {
-      return { success: false, error: `Webhook responded with HTTP ${res.status}` }
-    }
-
-    return { success: true }
-  } catch (err: unknown) {
-    const error = err as Error
-    return { success: false, error: error.message || 'Failed to reach webhook URL' }
-  }
+  return await postWebhookPayload(cleanUrl, payload, 'Failed to reach webhook URL')
 }

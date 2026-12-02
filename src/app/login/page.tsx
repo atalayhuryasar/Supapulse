@@ -175,12 +175,18 @@ function LoginContent() {
         {/* Email Magic Link Form */}
         <form onSubmit={handleMagicLink} className="space-y-4">
           <div>
-            <label className="block text-xs font-medium text-neutral-400 mb-1.5">
+            <label
+              htmlFor="login-email"
+              className="block text-xs font-medium text-neutral-400 mb-1.5"
+            >
               {t.login.emailLabel}
             </label>
             <div className="relative">
               <input
+                id="login-email"
+                name="email"
                 type="email"
+                autoComplete="email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder={t.login.emailPlaceholder}
