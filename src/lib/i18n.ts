@@ -41,6 +41,8 @@ export const translations = {
       github: 'GitHub',
       license: 'MIT License',
       contribute: 'Contribute',
+      privacy: 'Privacy',
+      terms: 'Terms',
     },
     login: {
       welcome: 'Welcome to Supapulse',
@@ -210,6 +212,8 @@ export const translations = {
       github: 'GitHub',
       license: 'MIT Lisansı',
       contribute: 'Katkıda Bulun',
+      privacy: 'Gizlilik',
+      terms: 'Koşullar',
     },
     login: {
       welcome: 'Supapulse\'a Hoş Geldiniz',
