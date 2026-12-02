@@ -51,19 +51,6 @@ export function EditProjectModal({
 
   const [copiedBadge, setCopiedBadge] = useState(false)
 
-  // Sync state when project changes or modal opens
-  useEffect(() => {
-    if (isOpen) {
-      setName(project.name)
-      setSupabaseUrl(project.supabase_url)
-      setAnonKey(project.anon_key)
-      setTargetTable(project.target_table || '')
-      setWebhookUrl(project.webhook_url || '')
-      setError(null)
-      setWebhookTestStatus(null)
-    }
-  }, [isOpen, project])
-
   // Close on Escape key
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {

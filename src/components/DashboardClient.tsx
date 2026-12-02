@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useMemo, useEffect } from 'react'
+import { useState, useMemo } from 'react'
 import { Project } from '@/types/project'
 import { ProjectCard } from '@/components/ProjectCard'
 import { AddProjectModal } from '@/components/AddProjectModal'
@@ -15,7 +15,6 @@ import {
   Search,
   X,
   CheckCircle2,
-  AlertCircle,
   Filter,
 } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
@@ -33,8 +32,14 @@ export function DashboardClient({
 }) {
   const { t } = useLanguage()
   const [projects, setProjects] = useState<Project[]>(initialProjects)
+  const [prevInitialProjects, setPrevInitialProjects] = useState<Project[]>(initialProjects)
   const [isModalOpen, setIsModalOpen] = useState(false)
   const router = useRouter()
+
+  if (initialProjects !== prevInitialProjects) {
+    setPrevInitialProjects(initialProjects)
+    setProjects(initialProjects)
+  }
 
   // Search & Filter State
   const [searchQuery, setSearchQuery] = useState('')
@@ -45,10 +50,13 @@ export function DashboardClient({
   const [pulseProgress, setPulseProgress] = useState<{ current: number; total: number } | null>(null)
   const [pulseToast, setPulseToast] = useState<string | null>(null)
 
-  // Keep projects in sync with initialProjects from server
-  useEffect(() => {
-    setProjects(initialProjects)
-  }, [initialProjects])
+  const handleProjectUpdated = (updated: Project) => {
+    setProjects((prev) => prev.map((item) => (item.id === updated.id ? updated : item)))
+  }
+
+  const handleProjectDeleted = (id: string) => {
+    setProjects((prev) => prev.filter((item) => item.id !== id))
+  }
 
   const handleSignOut = async () => {
     const supabase = createClient()
@@ -99,6 +107,7 @@ export function DashboardClient({
 
       try {
         const res = await fetch(`/api/projects/${proj.id}/ping`, { method: 'POST' })
+        if (!res.ok) continue
         const data = await res.json()
 
         if (data.success) successCount++
@@ -398,7 +407,12 @@ export function DashboardClient({
         ) : (
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
             {filteredProjects.map((p) => (
-              <ProjectCard key={p.id} project={p} />
+              <ProjectCard
+                key={p.id}
+                project={p}
+                onProjectUpdated={handleProjectUpdated}
+                onProjectDeleted={handleProjectDeleted}
+              />
             ))}
           </div>
         )}

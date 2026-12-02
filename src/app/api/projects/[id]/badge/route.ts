@@ -119,7 +119,7 @@ export async function GET(
         'Cache-Control': BADGE_CACHE_CONTROL,
       },
     })
-  } catch (err: unknown) {
+  } catch {
     const svg = generateBadgeSvg({
       label: customLabel,
       value: 'error',
