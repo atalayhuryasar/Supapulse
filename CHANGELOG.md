@@ -7,6 +7,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [0.3.0] - 2026-12-02
+
+### 🚀 Added
+- **Recovery Webhook Notifications:** Automatically dispatches green "Back Online / Recovered" notifications to Discord, Slack, and generic webhooks (`event: "ping_recovered"`) whenever a previously failing project succeeds again during daily cron runs or manual test pulses.
+- **Custom Badge Label Builder:** Added an optional custom label input (`?label=...`, up to 32 chars) with real-time SVG preview and copyable Markdown inside `EditProjectModal`.
+- **Legal Pages for OAuth Verification:** Added static `/privacy` (Google API Services User Data Policy compliant) and `/terms` pages linked from the homepage footer and `/login`.
+- **Static 512×512 PNG Logo:** Added `public/logo.png` for GitHub/Google OAuth branding and updated Discord webhook `avatar_url` to use the PNG asset.
+- **Webhook Unit Tests:** Added deterministic unit test coverage (`src/lib/webhook.test.ts`) for failure, recovery, and test webhook delivery and SSRF blocking (bringing the suite to 30 tests across 10 suites).
+
+### 🐛 Fixed
+- **Dashboard Date Hydration Mismatch (React #418):** Added `suppressHydrationWarning` on localized `last_ping_at` timestamps in `ProjectCard` to prevent SSR UTC vs. client local timezone hydration errors.
+- **Login Form Accessibility:** Associated the `/login` email `<label>` with its `<input>` via `htmlFor`, `id`, `name`, and `autoComplete`.
+
+### 📚 Documentation
+- Added live GitHub Actions CI and Release badges plus updated `v0.3.0` feature highlights in `README.md` and `README.tr.md`.
+
+---
+
 ## [0.2.1] - 2026-12-02
 
 ### 🔒 Security
