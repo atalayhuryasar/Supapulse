@@ -92,34 +92,36 @@ export async function pingSupabaseProject(
   const rpcBudget = stageBudget(deadline, 5000)
   if (rpcBudget === null) return skippedResult(startTime)
 
-  try {
+  {
     const controller = new AbortController()
     const timeoutId = setTimeout(() => controller.abort(), rpcBudget)
+    try {
+      const rpcRes = await fetch(`${cleanUrl}/rest/v1/rpc/supapulse_heartbeat`, {
+        method: 'POST',
+        headers: {
+          ...defaultHeaders,
+          'Content-Type': 'application/json',
+        },
+        signal: controller.signal,
+        cache: 'no-store',
+        redirect: 'error',
+      })
 
-    const rpcRes = await fetch(`${cleanUrl}/rest/v1/rpc/supapulse_heartbeat`, {
-      method: 'POST',
-      headers: {
-        ...defaultHeaders,
-        'Content-Type': 'application/json',
-      },
-      signal: controller.signal,
-      cache: 'no-store',
-      redirect: 'error',
-    })
-    clearTimeout(timeoutId)
-
-    if (rpcRes.status === 200) {
-      const responseTimeMs = Date.now() - startTime
-      return {
-        success: true,
-        statusCode: 200,
-        responseTimeMs,
-        message: 'Pulse successful (Dedicated Heartbeat RPC: 200 OK)',
-        endpointTested: '/rest/v1/rpc/supapulse_heartbeat',
+      if (rpcRes.status === 200) {
+        const responseTimeMs = Date.now() - startTime
+        return {
+          success: true,
+          statusCode: 200,
+          responseTimeMs,
+          message: 'Pulse successful (Dedicated Heartbeat RPC: 200 OK)',
+          endpointTested: '/rest/v1/rpc/supapulse_heartbeat',
+        }
       }
+    } catch {
+      // Continue to Table & Gateway strategies if RPC is not installed
+    } finally {
+      clearTimeout(timeoutId)
     }
-  } catch {
-    // Continue to Table & Gateway strategies if RPC is not installed
   }
 
   // 1. Primary Strategy: Direct PostgreSQL Table Read via PostgREST
@@ -147,36 +149,39 @@ export async function pingSupabaseProject(
   const tableBudget = stageBudget(deadline, 6000)
   if (tableBudget === null) return timedOutResult(startTime, 'table probe')
 
-  try {
+  {
     const controller = new AbortController()
     const timeoutId = setTimeout(() => controller.abort(), tableBudget)
-
-    const tablePromises = commonTables.map(async (table) => {
-      const res = await fetch(`${cleanUrl}/rest/v1/${table}?select=*&limit=1`, {
-        headers: defaultHeaders,
-        signal: controller.signal,
-        cache: 'no-store',
-        redirect: 'error',
+    try {
+      const tablePromises = commonTables.map(async (table) => {
+        const res = await fetch(`${cleanUrl}/rest/v1/${table}?select=*&limit=1`, {
+          headers: defaultHeaders,
+          signal: controller.signal,
+          cache: 'no-store',
+          redirect: 'error',
+        })
+        if (res.status === 200) {
+          return { table, status: res.status }
+        }
+        throw new Error(`Status ${res.status}`)
       })
-      if (res.status === 200) {
-        return { table, status: res.status }
+
+      const result = await Promise.any(tablePromises)
+      const responseTimeMs = Date.now() - startTime
+
+      return {
+        success: true,
+        statusCode: result.status,
+        responseTimeMs,
+        message: `Active Postgres query executed on "${result.table}" (200 OK)`,
+        endpointTested: `/rest/v1/${result.table}`,
       }
-      throw new Error(`Status ${res.status}`)
-    })
-
-    const result = await Promise.any(tablePromises)
-    clearTimeout(timeoutId)
-    const responseTimeMs = Date.now() - startTime
-
-    return {
-      success: true,
-      statusCode: result.status,
-      responseTimeMs,
-      message: `Active Postgres query executed on "${result.table}" (200 OK)`,
-      endpointTested: `/rest/v1/${result.table}`,
+    } catch {
+      // Continue to gateway, graphql, and auth fallbacks
+    } finally {
+      clearTimeout(timeoutId)
+      controller.abort()
     }
-  } catch {
-    // Continue to gateway, graphql, and auth fallbacks
   }
 
   // 2. Secondary Strategy: API Gateway, GraphQL, and Auth Probes
@@ -220,17 +225,15 @@ export async function pingSupabaseProject(
     const fallbackBudget = stageBudget(deadline, 6000)
     if (fallbackBudget === null) return timedOutResult(startTime, 'fallback probes')
 
+    const controller = new AbortController()
+    const timeoutId = setTimeout(() => controller.abort(), fallbackBudget)
     try {
-      const controller = new AbortController()
-      const timeoutId = setTimeout(() => controller.abort(), fallbackBudget)
-
       const res = await fetch(`${cleanUrl}${ep.path}`, {
         ...ep.options,
         signal: controller.signal,
         cache: 'no-store',
         redirect: 'error',
       })
-      clearTimeout(timeoutId)
 
       if (res.status >= 200 && res.status < 300) {
         const responseTimeMs = Date.now() - startTime
@@ -244,6 +247,8 @@ export async function pingSupabaseProject(
       }
     } catch {
       continue
+    } finally {
+      clearTimeout(timeoutId)
     }
   }
 
