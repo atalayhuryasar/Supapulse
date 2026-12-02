@@ -220,7 +220,7 @@ export function ProjectCard({
               <span className="text-neutral-400 flex items-center gap-1.5 shrink-0">
                 <Clock className="w-3.5 h-3.5 text-neutral-400" /> {t.card.lastPulse}:
               </span>
-              <span className="font-mono text-neutral-200 truncate">
+              <span suppressHydrationWarning className="font-mono text-neutral-200 truncate">
                 {project.last_ping_at
                   ? new Date(project.last_ping_at).toLocaleString(lang === 'tr' ? 'tr-TR' : 'en-US', {
                       dateStyle: 'short',
