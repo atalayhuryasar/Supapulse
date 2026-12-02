@@ -2,7 +2,7 @@ import { timingSafeEqual } from 'node:crypto'
 import { NextRequest, NextResponse } from 'next/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { pingSupabaseProject } from '@/lib/pinger'
-import { sendFailureAlert } from '@/lib/webhook'
+import { sendFailureAlert, sendRecoveryAlert } from '@/lib/webhook'
 import { mapWithConcurrency } from '@/lib/concurrency'
 
 // Allows running up to 60s on Vercel Pro/Hobby
@@ -102,6 +102,8 @@ export async function GET(request: NextRequest) {
         }
       }
 
+      const wasFailing = project.last_ping_status === 'failed'
+
       const { error: updateErr } = await supabase
         .from('projects')
         .update({
@@ -141,6 +143,19 @@ export async function GET(request: NextRequest) {
           })
         } catch (err) {
           console.error('Error dispatching webhook alert:', err)
+        }
+      } else if (pingResult.success && wasFailing && project.webhook_url) {
+        try {
+          await sendRecoveryAlert({
+            webhookUrl: project.webhook_url,
+            projectName: project.name,
+            projectUrl: project.supabase_url,
+            statusCode: pingResult.statusCode,
+            responseTimeMs: pingResult.responseTimeMs,
+            message: pingResult.message,
+          })
+        } catch (err) {
+          console.error('Error dispatching recovery webhook alert:', err)
         }
       }
 
