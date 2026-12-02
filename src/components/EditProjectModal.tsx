@@ -50,6 +50,7 @@ export function EditProjectModal({
   } | null>(null)
 
   const [copiedBadge, setCopiedBadge] = useState(false)
+  const [badgeLabel, setBadgeLabel] = useState('')
 
   // Close on Escape key
   useEffect(() => {
@@ -68,7 +69,11 @@ export function EditProjectModal({
     typeof window !== 'undefined'
       ? window.location.origin
       : 'https://supapulse.huryasar.com'
-  const badgeMarkdown = `[![Supapulse Status](${originUrl}/api/projects/${project.id}/badge)](${originUrl})`
+  const trimmedLabel = badgeLabel.trim().slice(0, 32)
+  const badgePath = trimmedLabel
+    ? `/api/projects/${project.id}/badge?label=${encodeURIComponent(trimmedLabel)}`
+    : `/api/projects/${project.id}/badge`
+  const badgeMarkdown = `[![Supapulse Status](${originUrl}${badgePath})](${originUrl})`
 
   const handleCopyBadge = () => {
     navigator.clipboard.writeText(badgeMarkdown)
@@ -309,11 +314,28 @@ export function EditProjectModal({
               </button>
             </div>
             <p className="text-[11px] text-neutral-400">{t.editModal.statusBadgeHint}</p>
+            <div className="space-y-1">
+              <label
+                htmlFor="edit-badge-label"
+                className="text-[11px] font-medium text-neutral-400 block"
+              >
+                {t.editModal.badgeLabelInputLabel}
+              </label>
+              <input
+                id="edit-badge-label"
+                type="text"
+                maxLength={32}
+                value={badgeLabel}
+                onChange={(e) => setBadgeLabel(e.target.value)}
+                placeholder={t.editModal.badgeLabelPlaceholder}
+                className="w-full px-3 py-1.5 rounded-lg bg-[#161b22] border border-[#30363d] text-white text-xs font-mono focus:outline-none focus:border-[#3ecf8e] transition-colors"
+              />
+            </div>
             <div className="flex items-center gap-3 pt-1">
               {/* Badge Preview */}
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
-                src={`/api/projects/${project.id}/badge`}
+                src={badgePath}
                 alt="Badge Preview"
                 className="h-5 shrink-0"
               />
