@@ -7,6 +7,30 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [0.2.1] - 2026-12-02
+
+### 🔒 Security
+- **Badge XSS & Strict CSP:** Escaped XML/SVG entities in dynamic status badges, added strict label sanitization (`sanitizeBadgeLabel`), and enforced `default-src 'none'` + `X-Content-Type-Options: nosniff` headers on `/api/projects/[id]/badge`.
+- **Comprehensive SSRF Protection:** Validated both `supabase_url` and `webhook_url` with `assertPublicHttpsUrl` on project creation/update and prior to outbound pings/webhooks, blocking HTTP redirects (`redirect: 'error'`), credentialed URLs, local hostnames, private/reserved IPv4, IPv6 (`fe80::/10`, `fc00::/7`, `ff00::/8`, NAT64), and WHATWG hex-encoded IPv4-mapped IPv6 addresses.
+- **Fail-Closed Cron & OAuth Redirect Guard:** Required `CRON_SECRET` with constant-time `timingSafeEqual` verification, and restricted OAuth `next` callback redirects to safe relative paths while deriving origin from `NEXT_PUBLIC_SITE_URL`.
+- **Client-Safe URL Handling:** Added `src/lib/url.ts` (`getSafeExternalUrl`, `getDisplayHostname`) to prevent malformed or non-HTTP(S) URLs from crashing cards/modals or injecting unsafe link schemes.
+- **Next.js Security Upgrade:** Upgraded `next` and `eslint-config-next` to `16.4.6` and resolved production `npm audit` advisories (`0 vulnerabilities`).
+
+### ⚡ Performance & Reliability
+- **Concurrent Cron Pinging & Time Budgets:** Bounded cron concurrency (`MAX_CONCURRENCY = 5`) with per-project (`20s`) and overall (`50s`) budgets, awaited webhook alert delivery in serverless handlers, and aborted redundant parallel table probes in `pingSupabaseProject` as soon as one succeeds while clearing all timers in `finally` blocks.
+- **Dashboard Log Scaling & Retention:** Capped nested `ping_logs` queries on `/dashboard` to the 50 most recent rows per project, added 90-day automated log pruning to daily cron runs, and added composite `(project_id, created_at desc)` and `(created_at)` indexes in `supabase_schema.sql`.
+- **Badge Freshness & Proxy Bypass:** Reduced badge CDN cache TTL from `60s` to `15s` and excluded `/api/projects/[id]/badge` from `src/proxy.ts` to skip unnecessary session checks on public badge requests.
+
+### 🧪 Testing & CI
+- **Deterministic Unit Test Suite:** Added `npm test` (`node --import tsx --test`) with 23 tests across 7 suites covering `security.ts`, `url.ts`, `concurrency.ts`, and `pinger.ts`.
+- **Hardened GitHub Actions CI & Dependabot:** Upgraded CI to Node.js 22 enforcing `npm run lint`, `npx next typegen && npx tsc --noEmit`, `npm test`, and `npm run build`, and added `.github/dependabot.yml` for automated weekly dependency updates.
+
+### 🐛 Fixed & Chore
+- **Dashboard State Sync & React 19 Lint Fixes:** Lifted `ProjectCard` state updates to `DashboardClient` (`onProjectUpdated` / `onProjectDeleted`) so "Pulse All", single pings, edits, toggles, and deletes stay synchronized, eliminated `setState`-in-`useEffect` ESLint errors, and checked server action errors before updating UI state.
+- **UI & Dependency Cleanup:** Unified Escape/backdrop dismissal and dialog ARIA attributes across modals, localized remaining card status/webhook badges, standardized server action errors to English, and removed unused `pg`/`@types/pg` dependencies and starter SVGs.
+
+---
+
 ## [0.2.0] - 2026-10-07
 
 ### 🚀 Added
