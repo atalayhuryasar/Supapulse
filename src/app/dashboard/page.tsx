@@ -5,6 +5,8 @@ import { DashboardClient } from '@/components/DashboardClient'
 
 export const dynamic = 'force-dynamic'
 
+const DASHBOARD_LOG_LIMIT = 50
+
 export default async function DashboardPage() {
   const supabase = await createClient()
 
@@ -21,6 +23,8 @@ export default async function DashboardPage() {
     .select('*, ping_logs(id, project_id, status, status_code, response_time_ms, message, created_at)')
     .eq('user_id', user.id)
     .order('created_at', { ascending: false })
+    .order('created_at', { referencedTable: 'ping_logs', ascending: false })
+    .limit(DASHBOARD_LOG_LIMIT, { referencedTable: 'ping_logs' })
 
   if (error) {
     console.error('Error fetching projects:', error)

@@ -18,6 +18,7 @@ const MAX_CONCURRENCY = 5
 const PER_PROJECT_BUDGET_MS = 20_000
 // maxDuration = 60'ın altında kal: sonuçların DB'ye yazılması ve yanıt için pay bırak.
 const TOTAL_BUDGET_MS = 50_000
+const LOG_RETENTION_DAYS = 90
 
 function safeEqual(left: string, right: string): boolean {
   const a = Buffer.from(left)
@@ -171,6 +172,21 @@ export async function GET(request: NextRequest) {
     const results = outcomes.filter((o) => o.status === 'pinged')
     const skipped = outcomes.filter((o) => o.status === 'skipped')
     const errors = outcomes.filter((o) => o.status === 'error')
+
+    const retentionCutoff = new Date(
+      Date.now() - LOG_RETENTION_DAYS * 24 * 60 * 60 * 1000
+    ).toISOString()
+    try {
+      const { error: pruneErr } = await supabase
+        .from('ping_logs')
+        .delete()
+        .lt('created_at', retentionCutoff)
+      if (pruneErr) {
+        console.error('Error pruning expired ping logs:', pruneErr)
+      }
+    } catch (pruneEx) {
+      console.error('Unexpected error pruning expired ping logs:', pruneEx)
+    }
 
     return NextResponse.json({
       message:

@@ -61,6 +61,8 @@ create table if not exists public.ping_logs (
 
 -- Indexing for logs
 create index if not exists idx_ping_logs_project_id on public.ping_logs(project_id);
+create index if not exists idx_ping_logs_project_created_at on public.ping_logs(project_id, created_at desc);
+create index if not exists idx_ping_logs_created_at on public.ping_logs(created_at);
 
 -- Enable RLS for Ping Logs
 alter table public.ping_logs enable row level security;
