@@ -23,12 +23,19 @@ import { EditProjectModal } from '@/components/EditProjectModal'
 import { PingLogsModal } from '@/components/PingLogsModal'
 import { getDisplayHostname, getSafeExternalUrl } from '@/lib/url'
 
-export function ProjectCard({ project }: { project: Project }) {
+export function ProjectCard({
+  project,
+  onProjectUpdated,
+  onProjectDeleted,
+}: {
+  project: Project
+  onProjectUpdated: (updated: Project) => void
+  onProjectDeleted: (id: string) => void
+}) {
   const { t, lang } = useLanguage()
   const [pinging, setPinging] = useState(false)
   const [toggling, setToggling] = useState(false)
   const [deleting, setDeleting] = useState(false)
-  const [currentProject, setCurrentProject] = useState<Project>(project)
 
   const [isEditOpen, setIsEditOpen] = useState(false)
   const [isLogsOpen, setIsLogsOpen] = useState(false)
@@ -37,14 +44,15 @@ export function ProjectCard({ project }: { project: Project }) {
   const handleTestPing = async () => {
     try {
       setPinging(true)
-      const res = await fetch(`/api/projects/${currentProject.id}/ping`, {
+      const res = await fetch(`/api/projects/${project.id}/ping`, {
         method: 'POST',
       })
+      if (!res.ok) return
       const data = await res.json()
 
       const newLog = {
         id: Date.now(),
-        project_id: currentProject.id,
+        project_id: project.id,
         status: data.success ? ('success' as const) : ('failed' as const),
         status_code: data.statusCode,
         response_time_ms: data.responseTimeMs,
@@ -52,14 +60,14 @@ export function ProjectCard({ project }: { project: Project }) {
         created_at: new Date().toISOString(),
       }
 
-      setCurrentProject((prev) => ({
-        ...prev,
+      onProjectUpdated({
+        ...project,
         last_ping_at: new Date().toISOString(),
         last_ping_status: data.success ? 'success' : 'failed',
         last_ping_code: data.statusCode,
         last_ping_message: data.message,
-        ping_logs: [...(prev.ping_logs || []), newLog],
-      }))
+        ping_logs: [...(project.ping_logs || []), newLog],
+      })
     } catch (err) {
       console.error(err)
     } finally {
@@ -70,9 +78,11 @@ export function ProjectCard({ project }: { project: Project }) {
   const handleToggle = async () => {
     try {
       setToggling(true)
-      const nextState = !currentProject.is_active
-      await toggleProjectActive(currentProject.id, currentProject.is_active)
-      setCurrentProject((prev) => ({ ...prev, is_active: nextState }))
+      const nextState = !project.is_active
+      const res = await toggleProjectActive(project.id, project.is_active)
+      if (!res?.error) {
+        onProjectUpdated({ ...project, is_active: nextState })
+      }
     } catch (err) {
       console.error('Toggle error:', err)
     } finally {
@@ -84,7 +94,12 @@ export function ProjectCard({ project }: { project: Project }) {
     if (confirm(t.card.deleteConfirm)) {
       try {
         setDeleting(true)
-        await deleteProject(currentProject.id)
+        const res = await deleteProject(project.id)
+        if (!res?.error) {
+          onProjectDeleted(project.id)
+        } else {
+          setDeleting(false)
+        }
       } catch (err) {
         console.error('Delete error:', err)
         setDeleting(false)
@@ -97,14 +112,14 @@ export function ProjectCard({ project }: { project: Project }) {
       typeof window !== 'undefined'
         ? window.location.origin
         : 'https://supapulse.huryasar.com'
-    const badgeMarkdown = `[![Supapulse Status](${originUrl}/api/projects/${currentProject.id}/badge)](${originUrl})`
+    const badgeMarkdown = `[![Supapulse Status](${originUrl}/api/projects/${project.id}/badge)](${originUrl})`
     navigator.clipboard.writeText(badgeMarkdown)
     setCopiedBadge(true)
     setTimeout(() => setCopiedBadge(false), 2000)
   }
 
-  const safeUrl = getSafeExternalUrl(currentProject.supabase_url)
-  const displayHostname = getDisplayHostname(currentProject.supabase_url)
+  const safeUrl = getSafeExternalUrl(project.supabase_url)
+  const displayHostname = getDisplayHostname(project.supabase_url)
 
   return (
     <>
@@ -115,20 +130,20 @@ export function ProjectCard({ project }: { project: Project }) {
           <div className="flex items-start gap-3.5 min-w-0 flex-1">
             <div
               className={`p-3 rounded-xl border shrink-0 transition-colors mt-0.5 ${
-                currentProject.is_active
+                project.is_active
                   ? 'bg-[#3ecf8e]/10 border-[#3ecf8e]/30 text-[#3ecf8e]'
                   : 'bg-neutral-800 border-neutral-700 text-neutral-500'
               }`}
             >
-              <Activity className={`w-5 h-5 ${currentProject.is_active && 'group-hover:animate-pulse'}`} />
+              <Activity className={`w-5 h-5 ${project.is_active && 'group-hover:animate-pulse'}`} />
             </div>
 
             <div className="min-w-0 flex-1">
               <h3
                 className="font-bold text-white text-lg leading-snug break-words"
-                title={currentProject.name}
+                title={project.name}
               >
-                {currentProject.name}
+                {project.name}
               </h3>
 
               <div className="flex items-center gap-2 flex-wrap mt-1.5">
@@ -148,13 +163,13 @@ export function ProjectCard({ project }: { project: Project }) {
                   </span>
                 )}
 
-                {currentProject.target_table && (
+                {project.target_table && (
                   <span className="text-[10px] px-2 py-0.5 rounded-md bg-[#21262d] border border-[#30363d] text-neutral-300 font-mono">
-                    table: {currentProject.target_table}
+                    table: {project.target_table}
                   </span>
                 )}
 
-                {currentProject.webhook_url && (
+                {project.webhook_url && (
                   <span
                     title={t.card.webhookActive}
                     className="text-[10px] px-2 py-0.5 rounded-md bg-yellow-500/10 border border-yellow-500/30 text-yellow-400 font-mono flex items-center gap-1"
@@ -172,16 +187,16 @@ export function ProjectCard({ project }: { project: Project }) {
             <button
               onClick={handleToggle}
               disabled={toggling}
-              title={currentProject.is_active ? t.card.pauseTooltip : t.card.resumeTooltip}
+              title={project.is_active ? t.card.pauseTooltip : t.card.resumeTooltip}
               className={`px-3 py-1.5 rounded-xl border text-xs font-medium transition-all duration-200 cursor-pointer active:scale-95 flex items-center gap-1.5 ${
-                currentProject.is_active
+                project.is_active
                   ? 'border-[#3ecf8e]/40 bg-[#3ecf8e]/10 text-[#3ecf8e] hover:bg-[#3ecf8e]/20 hover:border-[#3ecf8e] shadow-[0_0_10px_rgba(62,207,142,0.2)]'
                   : 'border-neutral-700 bg-neutral-800/80 text-neutral-400 hover:border-[#3ecf8e]/50 hover:bg-[#3ecf8e]/10 hover:text-[#3ecf8e]'
               } disabled:opacity-50`}
             >
               <Power className={`w-3.5 h-3.5 ${toggling ? 'animate-spin' : ''}`} />
               <span className="hidden sm:inline">
-                {currentProject.is_active ? 'Active' : 'Paused'}
+                {project.is_active ? 'Active' : 'Paused'}
               </span>
             </button>
 
@@ -206,8 +221,8 @@ export function ProjectCard({ project }: { project: Project }) {
                 <Clock className="w-3.5 h-3.5 text-neutral-400" /> {t.card.lastPulse}:
               </span>
               <span className="font-mono text-neutral-200 truncate">
-                {currentProject.last_ping_at
-                  ? new Date(currentProject.last_ping_at).toLocaleString(lang === 'tr' ? 'tr-TR' : 'en-US', {
+                {project.last_ping_at
+                  ? new Date(project.last_ping_at).toLocaleString(lang === 'tr' ? 'tr-TR' : 'en-US', {
                       dateStyle: 'short',
                       timeStyle: 'short',
                     })
@@ -217,32 +232,32 @@ export function ProjectCard({ project }: { project: Project }) {
 
             <div className="flex items-center sm:justify-end gap-2">
               <span className="text-neutral-400 shrink-0">{t.card.status}</span>
-              {currentProject.last_ping_status === 'success' && (
+              {project.last_ping_status === 'success' && (
                 <span className="flex items-center gap-1.5 text-[#3ecf8e] font-medium">
                   <CheckCircle2 className="w-3.5 h-3.5" /> {t.card.activeSuccess}
                 </span>
               )}
-              {currentProject.last_ping_status === 'failed' && (
+              {project.last_ping_status === 'failed' && (
                 <span className="flex items-center gap-1.5 text-red-400 font-medium">
                   <XCircle className="w-3.5 h-3.5" /> {t.card.failed}
                 </span>
               )}
-              {!currentProject.last_ping_status && (
+              {!project.last_ping_status && (
                 <span className="text-neutral-500">{t.card.pending}</span>
               )}
             </div>
           </div>
 
           {/* Last Ping Message Box */}
-          {currentProject.last_ping_message && (
+          {project.last_ping_message && (
             <div className="text-xs font-mono text-neutral-300 bg-neutral-900/80 px-3 py-2 rounded-lg border border-neutral-800 break-words leading-relaxed">
-              {currentProject.last_ping_message}
+              {project.last_ping_message}
             </div>
           )}
 
           {/* Uptime & Latency History Bars */}
-          {currentProject.ping_logs && currentProject.ping_logs.length > 0 && (() => {
-            const logs = [...currentProject.ping_logs]
+          {project.ping_logs && project.ping_logs.length > 0 && (() => {
+            const logs = [...project.ping_logs]
               .sort((a, b) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime())
               .slice(-10)
 
@@ -255,10 +270,7 @@ export function ProjectCard({ project }: { project: Project }) {
                 ? Math.round(validLatencies.reduce((a, b) => a + b, 0) / validLatencies.length)
                 : null
 
-            const safeUrl = getSafeExternalUrl(currentProject.supabase_url)
-  const displayHostname = getDisplayHostname(currentProject.supabase_url)
-
-  return (
+            return (
               <div
                 onClick={() => setIsLogsOpen(true)}
                 title={t.card.logsTooltip}
@@ -279,10 +291,7 @@ export function ProjectCard({ project }: { project: Project }) {
                 <div className="flex items-center gap-2 h-6">
                   {logs.map((log, idx) => {
                     const isSuccess = log.status === 'success'
-                    const safeUrl = getSafeExternalUrl(currentProject.supabase_url)
-  const displayHostname = getDisplayHostname(currentProject.supabase_url)
-
-  return (
+                    return (
                       <div
                         key={log.id || idx}
                         title={`${new Date(log.created_at).toLocaleTimeString(lang === 'tr' ? 'tr-TR' : 'en-US')}: ${
@@ -348,7 +357,7 @@ export function ProjectCard({ project }: { project: Project }) {
           {/* Primary Action: Test Pulse / Ping Now */}
           <button
             onClick={handleTestPing}
-            disabled={pinging || !currentProject.is_active}
+            disabled={pinging || !project.is_active}
             className="px-4 py-2 rounded-xl text-xs font-semibold flex items-center justify-center gap-2 bg-[#3ecf8e] hover:bg-[#33b37a] text-[#0d1117] transition-all duration-150 active:scale-95 disabled:opacity-50 cursor-pointer disabled:cursor-not-allowed shadow-[0_0_12px_rgba(62,207,142,0.25)] ml-auto sm:ml-0"
           >
             <Play className={`w-3.5 h-3.5 fill-current ${pinging && 'animate-spin'}`} />
@@ -358,16 +367,18 @@ export function ProjectCard({ project }: { project: Project }) {
       </div>
 
       {/* Edit Project Modal */}
-      <EditProjectModal
-        project={currentProject}
-        isOpen={isEditOpen}
-        onClose={() => setIsEditOpen(false)}
-        onProjectUpdated={(updated) => setCurrentProject(updated)}
-      />
+      {isEditOpen && (
+        <EditProjectModal
+          project={project}
+          isOpen={isEditOpen}
+          onClose={() => setIsEditOpen(false)}
+          onProjectUpdated={onProjectUpdated}
+        />
+      )}
 
       {/* Ping Logs Modal */}
       <PingLogsModal
-        project={currentProject}
+        project={project}
         isOpen={isLogsOpen}
         onClose={() => setIsLogsOpen(false)}
       />
