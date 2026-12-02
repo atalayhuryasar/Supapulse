@@ -12,7 +12,7 @@ export async function createProject(formData: FormData) {
   } = await supabase.auth.getUser()
 
   if (!user) {
-    return { error: 'Oturum açmanız gerekiyor' }
+    return { error: 'Authentication required' }
   }
 
   const name = formData.get('name') as string
@@ -22,7 +22,7 @@ export async function createProject(formData: FormData) {
   const webhook_url = (formData.get('webhook_url') as string)?.trim() || null
 
   if (!name || !supabase_url || !anon_key) {
-    return { error: 'Lütfen tüm alanları doldurun' }
+    return { error: 'Please fill in all required fields' }
   }
 
   if (!/^[a-zA-Z][a-zA-Z\d+\-.]*:/.test(supabase_url)) {
@@ -79,7 +79,7 @@ export async function updateProject(formData: FormData) {
   } = await supabase.auth.getUser()
 
   if (!user) {
-    return { error: 'Oturum açmanız gerekiyor' }
+    return { error: 'Authentication required' }
   }
 
   const id = formData.get('id') as string
@@ -90,7 +90,7 @@ export async function updateProject(formData: FormData) {
   const webhook_url = (formData.get('webhook_url') as string)?.trim() || null
 
   if (!id || !name || !supabase_url || !anon_key) {
-    return { error: 'Lütfen tüm gerekli alanları doldurun' }
+    return { error: 'Please fill in all required fields' }
   }
 
   if (!/^[a-zA-Z][a-zA-Z\d+\-.]*:/.test(supabase_url)) {
@@ -149,7 +149,7 @@ export async function toggleProjectActive(id: string, currentState: boolean) {
   } = await supabase.auth.getUser()
 
   if (!user) {
-    return { error: 'Oturum açmanız gerekiyor' }
+    return { error: 'Authentication required' }
   }
 
   const { data, error } = await supabase
@@ -165,7 +165,7 @@ export async function toggleProjectActive(id: string, currentState: boolean) {
 
   // RLS 0 satır etkilerse hata dönmez; sessiz "başarılı" göstermeyelim.
   if (!data || data.length === 0) {
-    return { error: 'Proje bulunamadı' }
+    return { error: 'Project not found' }
   }
 
   revalidatePath('/dashboard')
@@ -180,7 +180,7 @@ export async function deleteProject(id: string) {
   } = await supabase.auth.getUser()
 
   if (!user) {
-    return { error: 'Oturum açmanız gerekiyor' }
+    return { error: 'Authentication required' }
   }
 
   const { data, error } = await supabase
@@ -195,7 +195,7 @@ export async function deleteProject(id: string) {
   }
 
   if (!data || data.length === 0) {
-    return { error: 'Proje bulunamadı' }
+    return { error: 'Project not found' }
   }
 
   revalidatePath('/dashboard')
@@ -210,7 +210,7 @@ export async function testWebhookAction(webhookUrl: string, projectName: string)
   } = await supabase.auth.getUser()
 
   if (!user) {
-    return { success: false, error: 'Oturum açmanız gerekiyor' }
+    return { success: false, error: 'Authentication required' }
   }
 
   try {

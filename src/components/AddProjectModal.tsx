@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { Plus, X, Globe, Key, Tag, Database, ShieldCheck, Copy, Check, Sparkles, Bell } from 'lucide-react'
 import { createProject } from '@/app/actions/project-actions'
 import { useLanguage } from '@/components/LanguageContext'
@@ -11,6 +11,16 @@ export function AddProjectModal({ isOpen, onClose }: { isOpen: boolean; onClose:
   const [error, setError] = useState<string | null>(null)
   const [copiedSql, setCopiedSql] = useState(false)
   const [copiedPrompt, setCopiedPrompt] = useState(false)
+
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose()
+    }
+    if (isOpen) {
+      window.addEventListener('keydown', handleKeyDown)
+    }
+    return () => window.removeEventListener('keydown', handleKeyDown)
+  }, [isOpen, onClose])
 
   if (!isOpen) return null
 
@@ -63,8 +73,16 @@ GRANT EXECUTE ON FUNCTION public.supapulse_heartbeat() TO anon, authenticated;
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm animate-in fade-in duration-200">
-      <div className="max-w-lg w-full bg-[#161b22] border border-[#30363d] rounded-2xl p-6 shadow-2xl relative max-h-[90vh] overflow-y-auto">
+    <div
+      onClick={onClose}
+      role="dialog"
+      aria-modal="true"
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm animate-in fade-in duration-200"
+    >
+      <div
+        onClick={(e) => e.stopPropagation()}
+        className="max-w-lg w-full bg-[#161b22] border border-[#30363d] rounded-2xl p-6 shadow-2xl relative max-h-[90vh] overflow-y-auto"
+      >
         <div className="flex items-center justify-between mb-5">
           <div className="flex items-center gap-2.5">
             <div className="p-2 rounded-lg bg-[#3ecf8e]/10 text-[#3ecf8e]">

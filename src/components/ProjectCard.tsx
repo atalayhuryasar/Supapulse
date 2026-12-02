@@ -174,7 +174,7 @@ export function ProjectCard({
                     title={t.card.webhookActive}
                     className="text-[10px] px-2 py-0.5 rounded-md bg-yellow-500/10 border border-yellow-500/30 text-yellow-400 font-mono flex items-center gap-1"
                   >
-                    <Bell className="w-2.5 h-2.5" /> alerts active
+                    <Bell className="w-2.5 h-2.5" /> {t.card.webhookActive}
                   </span>
                 )}
               </div>
@@ -196,7 +196,7 @@ export function ProjectCard({
             >
               <Power className={`w-3.5 h-3.5 ${toggling ? 'animate-spin' : ''}`} />
               <span className="hidden sm:inline">
-                {project.is_active ? 'Active' : 'Paused'}
+                {project.is_active ? t.card.activeLabel : t.card.pausedLabel}
               </span>
             </button>
 
