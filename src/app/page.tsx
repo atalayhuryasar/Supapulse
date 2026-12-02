@@ -194,6 +194,12 @@ export default function HomePage() {
               <GitFork className="w-3.5 h-3.5" />
               {t.footer.contribute}
             </a>
+            <Link href="/privacy" className="hover:text-white transition-colors">
+              {t.footer.privacy}
+            </Link>
+            <Link href="/terms" className="hover:text-white transition-colors">
+              {t.footer.terms}
+            </Link>
           </div>
         </div>
       </footer>

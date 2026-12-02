@@ -1,6 +1,7 @@
 'use client'
 
 import { useState, useEffect, Suspense } from 'react'
+import Link from 'next/link'
 import { createClient } from '@/lib/supabase/client'
 import { Activity, Mail, ShieldCheck, CheckCircle2 } from 'lucide-react'
 import { useSearchParams } from 'next/navigation'
@@ -199,9 +200,20 @@ function LoginContent() {
           </button>
         </form>
 
-        <div className="mt-8 pt-6 border-t border-[#30363d] flex items-center justify-center gap-2 text-xs text-neutral-500">
-          <ShieldCheck className="w-4 h-4 text-[#3ecf8e]" />
-          <span>{t.login.secureNote}</span>
+        <div className="mt-8 pt-6 border-t border-[#30363d] space-y-3 text-center">
+          <div className="flex items-center justify-center gap-2 text-xs text-neutral-500">
+            <ShieldCheck className="w-4 h-4 text-[#3ecf8e]" />
+            <span>{t.login.secureNote}</span>
+          </div>
+          <div className="flex items-center justify-center gap-4 text-[11px] text-neutral-500">
+            <Link href="/privacy" className="hover:text-neutral-300 transition-colors">
+              {t.footer.privacy}
+            </Link>
+            <span>•</span>
+            <Link href="/terms" className="hover:text-neutral-300 transition-colors">
+              {t.footer.terms}
+            </Link>
+          </div>
         </div>
       </div>
     </div>

@@ -33,7 +33,7 @@ export async function sendFailureAlert({
   if (isDiscord) {
     payload = {
       username: 'Supapulse Pulse Alert',
-      avatar_url: 'https://raw.githubusercontent.com/atalayhuryasar/Supapulse/main/public/logo.svg',
+      avatar_url: 'https://raw.githubusercontent.com/atalayhuryasar/Supapulse/main/public/logo.png',
       embeds: [
         {
           title: '🚨 Supapulse Alert: Pulse Failed',
@@ -136,7 +136,7 @@ export async function sendTestWebhook(
   if (isDiscord) {
     payload = {
       username: 'Supapulse Monitor',
-      avatar_url: 'https://raw.githubusercontent.com/atalayhuryasar/Supapulse/main/public/logo.svg',
+      avatar_url: 'https://raw.githubusercontent.com/atalayhuryasar/Supapulse/main/public/logo.png',
       embeds: [
         {
           title: '✅ Supapulse Webhook Connected!',
